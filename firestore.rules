@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function for ID format validation
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    // System store and connection check
+    match /system/{docId} {
+      allow read, write: if isValidId(docId);
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read, write: if isValidId(userId);
+    }
+
+    // Workspaces collection
+    match /workspaces/{workspaceId} {
+      allow read, write: if isValidId(workspaceId);
+    }
+
+    // Restore archives collection
+    match /restore_archives/{archiveId} {
+      allow read, write: if isValidId(archiveId);
+    }
+
+    // Transactions collection
+    match /transactions/{transactionId} {
+      allow read, write: if isValidId(transactionId);
+    }
+
+    // Dynamic SMS inbox bridge & fallback collection match
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

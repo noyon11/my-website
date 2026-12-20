@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account in the multi-user cashbook application",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userCode": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "moderator"] },
+        "roleLevel": { "type": "number", "enum": [1, 2, 3] },
+        "ownerId": { "type": "string" },
+        "password": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "permissions": { "type": "object" },
+        "pendingEmailChange": { "type": "object" },
+        "pendingPhoneChange": { "type": "object" },
+        "emailChangeNotice": { "type": "object" },
+        "phoneChangeNotice": { "type": "object" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "username", "name", "role", "roleLevel", "status"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Workspace data containing initial investment, accounts and audit history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "initialInvestment": { "type": "number" },
+        "investmentHistory": { "type": "array" },
+        "accounts": { "type": "array" },
+        "transactions": { "type": "array" },
+        "customLogoUrl": { "type": "string" },
+        "deletedTransactionIds": { "type": "array" },
+        "deletedTransactionTombstones": { "type": "object" },
+        "restoredTransactionTombstones": { "type": "object" },
+        "resetAt": { "type": "string" },
+        "restoredAt": { "type": "string" },
+        "quickRestoreTxns": { "type": "array" },
+        "quickRestoreResetSnapshots": { "type": "array" },
+        "smsWebhookSecret": { "type": "string" },
+        "smsWebhookEnabled": { "type": "boolean" },
+        "smsRecordCashOut": { "type": "boolean" },
+        "smsAutoEntryLogs": { "type": "array" },
+        "adminCalculatorData": {
+          "type": "object",
+          "description": "Admin-only day-wise account and expense calculator sheets keyed by YYYY-MM-DD"
+        },
+        "lastUpdated": { "type": "string" }
+      },
+      "required": ["ownerId", "accounts"]
+    },
+    "RestoreArchive": {
+      "title": "RestoreArchive",
+      "description": "Dedicated rolling restore archive per workspace for deleted transactions and reset snapshots",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "quickRestoreTxns": { "type": "array" },
+        "quickRestoreResetSnapshots": { "type": "array" },
+        "deletedTransactionIds": { "type": "array" },
+        "deletedTransactionTombstones": { "type": "object" },
+        "restoredTransactionTombstones": { "type": "object" },
+        "lastUpdated": { "type": "string" }
+      },
+      "required": ["ownerId"]
+    },
+    "SystemStore": {
+      "title": "SystemStore",
+      "description": "System-level store state and connection checks",
+      "type": "object",
+      "properties": {
+        "lastUpdated": { "type": "string" },
+        "userCount": { "type": "number" },
+        "workspaceCount": { "type": "number" },
+        "users": { "type": "array" },
+        "deletedUserIds": { "type": "array" },
+        "workspaces": { "type": "object" },
+        "activityLogs": { "type": "array" },
+        "deletedLogIds": { "type": "array" },
+        "logsClearedBefore": { "type": "string" }
+      }
+    },
+    "ActivityLogStore": {
+      "title": "ActivityLogStore",
+      "description": "Audit activity log history persisted in Firestore with deletion tombstones",
+      "type": "object",
+      "properties": {
+        "logs": { "type": "array" },
+        "deletedLogIds": { "type": "array" },
+        "logsClearedBefore": { "type": "string" },
+        "lastUpdated": { "type": "string" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Cashbook transaction record (cash in, cash out, transfer, investment)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "type": { "type": "string", "enum": ["cash_in", "cash_out", "transfer", "investment"] },
+        "amount": { "type": "number" },
+        "accountId": { "type": "string" },
+        "toAccountId": { "type": "string" },
+        "partyName": { "type": "string" },
+        "partyPhone": { "type": "string" },
+        "trxId": { "type": "string" },
+        "category": { "type": "string" },
+        "note": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "isChecked": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "createdBy": { "type": "object" }
+      },
+      "required": ["id", "ownerId", "type", "amount", "accountId", "partyName", "date"]
+    },
+    "SmsInboxMessage": {
+      "title": "SmsInboxMessage",
+      "description": "Transient incoming banking/MFS SMS queued via public Firestore REST bridge and auto-deleted upon processing",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string" },
+        "message": { "type": "string" },
+        "text": { "type": "string" }
+      },
+      "required": ["message"]
+    }
+  },
+  "firestore": {
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemStore" },
+      "description": "Global system store and connection verification"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Registered users, admins, and moderators"
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Financial ledger workspace accounts, transactions, and balances"
+    },
+    "/restore_archives/{archiveId}": {
+      "schema": { "$ref": "#/entities/RestoreArchive" },
+      "description": "Per-workspace restore archive for deleted items and reset snapshots"
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Financial transactions records"
+    }
+  }
+}
